@@ -1,0 +1,12 @@
+# ninja log v5
+124	722	8196599427631902	FramePacing/CMakeFiles/swappywrapper.dir/UnitySwappyWrapper.cpp.o	783794a80f1183fe
+723	1086	8196599430932001	E:/Unity/Games/2D Game/Hill-Climb-2D-Unity/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/6v4l3u5m/obj/arm64-v8a/libswappywrapper.so	2bec4b83cd8e712a
+41	2194	8196599442329693	GameActivity/CMakeFiles/game.dir/UGAEntry.cpp.o	8addd74c095cb624
+90	2228	8196599442585468	GameActivity/CMakeFiles/game.dir/UGAInputKeyEvent.cpp.o	32c07aaa305f414f
+73	2295	8196599443341741	GameActivity/CMakeFiles/game.dir/UGAInputMotionEvent.cpp.o	350291f1c1393f10
+1	2318	8196599443570734	GameActivity/CMakeFiles/game.dir/UGAConfiguration.cpp.o	d47cd730ac40e20a
+56	2337	8196599443767911	GameActivity/CMakeFiles/game.dir/UGADebug.cpp.o	1a99c3f90729a937
+107	2622	8196599446657841	GameActivity/CMakeFiles/game.dir/UGASoftKeyboard.cpp.o	5af177cb5945be39
+26	2698	8196599447409964	GameActivity/CMakeFiles/game.dir/UGAInput.cpp.o	67863730bfad0f8
+13	2842	8196599448784146	GameActivity/CMakeFiles/game.dir/UGAApplication.cpp.o	739c92019f4ac56b
+2842	3018	8196599450609456	E:/Unity/Games/2D Game/Hill-Climb-2D-Unity/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/build/intermediates/cxx/RelWithDebInfo/6v4l3u5m/obj/arm64-v8a/libgame.so	851160d1ac1af641
