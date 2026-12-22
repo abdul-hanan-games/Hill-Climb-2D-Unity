@@ -40,3 +40,9 @@ Desktop.ini
 *.apk
 *.aab
 *.unitypackage
+
+.vscode/
+*.slnx
+*.sln
+*.csproj
+
