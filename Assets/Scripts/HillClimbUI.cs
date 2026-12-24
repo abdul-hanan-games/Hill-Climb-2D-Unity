@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 
 // Designed HUD (Score, distance, High Score, fuel bar) aur Game Over
 // screen script banati hai. Start MENU ab Unity editor mein Canvas se
@@ -22,6 +23,16 @@ public class HillClimbUI : MonoBehaviour
     public TMP_Text menuCoinsText;
     [Tooltip("EASY, MEDIUM, HARD, MIX buttons ki Images, isi order mein.")]
     public Image[] modeButtonImages;
+    [Header("Pause (Canvas se bana hua)")]
+    [Tooltip("Editor mein banaya gaya Pause Panel. Hierarchy se drag karo.")]
+    public GameObject pausePanel;
+    [Tooltip("Game ke dauran dikhne wala chhota Pause Button. Hierarchy se drag karo.")]
+    public GameObject pauseButton;
+    [Header("Sound")]
+    [Tooltip("Menu ke Sound button ka Text. Hierarchy se drag karo.")]
+    public TMP_Text soundButtonText;
+    [Tooltip("Editor mein banaya gaya Settings Panel. Hierarchy se drag karo.")]
+    public GameObject settingsPanel;
 
     private HillClimbHUD hud;
     private HillClimbCoinSpawner coins;
@@ -57,6 +68,7 @@ public class HillClimbUI : MonoBehaviour
             terrain.mode = (TerrainMode)PlayerPrefs.GetInt("TerrainMode");
         if (coinIcon == null && coins != null) coinIcon = coins.coinSprite;
         BuildUI();
+        ApplySoundSetting();
         SetupMenuState();
         RefreshMenuTexts();
         SelectMode(terrain != null ? (int)terrain.mode : 0);
@@ -72,12 +84,20 @@ public class HillClimbUI : MonoBehaviour
             if (menuPanel == null) Time.timeScale = 1f;
             if (menuPanel != null) menuPanel.SetActive(false);
             foreach (var panel in hudPanels) panel.SetActive(true);
+            if (pausePanel != null) pausePanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+            if (pauseButton != null) pauseButton.SetActive(true);
             return;
         }
         Time.timeScale = 0f;
         foreach (var rb in FindObjectsByType<Rigidbody2D>(FindObjectsSortMode.None))
             rb.simulated = false;
         foreach (var panel in hudPanels) panel.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
+        // Settings Panel sirf SETTINGS button dabane par khule,
+        // menu aate hi khud khula nazar na aaye.
+        if (settingsPanel != null) settingsPanel.SetActive(false);
+        if (pauseButton != null) pauseButton.SetActive(false);
         menuPanel.SetActive(true);
     }
 
@@ -100,15 +120,119 @@ public class HillClimbUI : MonoBehaviour
             rb.simulated = true;
         if (menuPanel != null) menuPanel.SetActive(false);
         foreach (var panel in hudPanels) panel.SetActive(true);
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(false);
+        if (pauseButton != null) pauseButton.SetActive(true);
+    }
+
+    // Pause Button ke OnClick mein ye method lagao.
+    public void PauseGame()
+    {
+        if (gameOver != null && gameOver.IsGameOver) return;
+        Time.timeScale = 0f;
+        if (pausePanel != null) pausePanel.SetActive(true);
+        if (pauseButton != null) pauseButton.SetActive(false);
+    }
+
+    // RESUME button ke OnClick mein ye method lagao.
+    public void ResumeGame()
+    {
+        Time.timeScale = 1f;
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (pauseButton != null) pauseButton.SetActive(true);
+    }
+
+    // Pause panel ke RESTART button ke OnClick mein ye method lagao.
+    // Menu dobara nahi aata, game seedha shuru hoti hai.
+    public void RestartGame()
+    {
+        startedOnce = true;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    // HOME button ke OnClick mein ye method lagao.
+    // Scene reload hoti hai aur menu dobara aa jata hai.
+    public void GoHome()
+    {
+        startedOnce = false;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    // Sound on/off. AudioListener.volume poori game ki awaaz band karta hai.
+    // Choice PlayerPrefs mein save hoti hai, agli dafa bhi yaad rehti hai.
+    public void ToggleSound()
+    {
+        bool muted = PlayerPrefs.GetInt("SoundMuted", 0) == 1;
+        muted = !muted;
+        PlayerPrefs.SetInt("SoundMuted", muted ? 1 : 0);
+        PlayerPrefs.Save();
+        ApplySoundSetting();
+    }
+
+    public void OpenSettings()
+    {
+        if (settingsPanel != null) settingsPanel.SetActive(true);
+    }
+
+    public void CloseSettings()
+    {
+        if (settingsPanel != null) settingsPanel.SetActive(false);
+    }
+
+    private void ApplySoundSetting()
+    {
+        bool muted = PlayerPrefs.GetInt("SoundMuted", 0) == 1;
+        AudioListener.volume = muted ? 0f : 1f;
+        if (soundButtonText != null)
+            soundButtonText.text = muted ? "SOUND: OFF" : "SOUND: ON";
     }
 
     private void Update()
     {
+        // Android ka back button Unity mein Escape key ban kar aata hai.
+        // Jo screen khuli ho, back usi ko band karta hai.
+        // Project Input System package par hai, is liye purani Input
+        // class nahi, Keyboard.current use hota hai.
+        bool backPressed = false;
+#if ENABLE_INPUT_SYSTEM
+        var keyboard = UnityEngine.InputSystem.Keyboard.current;
+        if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
+            backPressed = true;
+#else
+        if (Input.GetKeyDown(KeyCode.Escape)) backPressed = true;
+#endif
+        if (backPressed)
+        {
+            if (settingsPanel != null && settingsPanel.activeSelf)
+                CloseSettings();
+            else if (pausePanel != null && pausePanel.activeSelf)
+                ResumeGame();
+            else if (gameOver != null && gameOver.IsGameOver)
+                GoHome();
+            else if (menuPanel != null && menuPanel.activeSelf)
+                Application.Quit();
+            else
+                PauseGame();
+        }
         if (coins != null) coinText.text = "Score: " + coins.CoinsCollected;
         if (hud != null)
         {
             distanceText.text = hud.Distance + " m";
-            bestText.text = "High Score: " + hud.Best + " m";
+            // High Score race se pehle wala record dikhata hai aur
+            // wahi rukta hai. Record toot jaye to NEW RECORD likha
+            // aata hai, naya record Game Over par dikhta hai.
+            if (hud.IsNewRecord)
+            {
+                bestText.text = "NEW RECORD!";
+                bestText.color = new Color(0.35f, 0.95f, 0.45f);
+            }
+            else
+            {
+                bestText.text = "High Score: " + hud.InitialBest + " m";
+                bestText.color = new Color(1f, 0.85f, 0.3f);
+            }
         }
         if (gameOver != null && gameOverPanel != null)
         {
@@ -126,9 +250,17 @@ public class HillClimbUI : MonoBehaviour
         {
             RectTransform fr = fuelFill.rectTransform;
             fr.anchorMax = new Vector2(Mathf.Max(fuel.Fuel01, 0.001f), 1f);
-            fuelFill.color = fuel.Fuel01 > 0.25f
-                ? new Color(0.35f, 0.85f, 0.35f)
-                : new Color(0.9f, 0.25f, 0.2f);
+            // Fuel 25% se kam ho to bar laal ho kar blink karegi,
+            // taake player ko foran pata chale fuel khatam honay wala hai.
+            if (fuel.Fuel01 > 0.25f)
+            {
+                fuelFill.color = new Color(0.35f, 0.85f, 0.35f);
+            }
+            else
+            {
+                float blink = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 10f);
+                fuelFill.color = new Color(0.9f, 0.25f, 0.2f, blink);
+            }
         }
     }
 
@@ -221,7 +353,7 @@ public class HillClimbUI : MonoBehaviour
         dim.rectTransform.offsetMax = Vector2.zero;
 
         RectTransform card = Panel(gameOverPanel.transform,
-            new Vector2(0.5f, 0.5f), new Vector2(0, 280), new Vector2(760, 560));
+            new Vector2(0.5f, 0.5f), new Vector2(0, 280), new Vector2(760, 640));
         card.GetComponent<Image>().color = new Color(0.08f, 0.08f, 0.12f, 0.92f);
 
         Text title = Label(card, "GAME OVER", 96, TextAnchor.MiddleCenter);
@@ -250,6 +382,22 @@ public class HillClimbUI : MonoBehaviour
         btnText.rectTransform.anchorMax = Vector2.one;
         btnText.rectTransform.offsetMin = Vector2.zero;
         btnText.rectTransform.offsetMax = Vector2.zero;
+
+        // HOME button, RESTART ke neeche. Menu par wapas le jata hai.
+        var homeObj = new GameObject("HomeButton");
+        homeObj.transform.SetParent(card, false);
+        var homeImg = homeObj.AddComponent<Image>();
+        homeImg.color = new Color(0.17f, 0.24f, 0.31f);
+        Place(homeImg.rectTransform, new Vector2(0.5f, 0.5f),
+            new Vector2(0, -260), new Vector2(380, 100));
+        var homeBtn = homeObj.AddComponent<Button>();
+        homeBtn.targetGraphic = homeImg;
+        homeBtn.onClick.AddListener(GoHome);
+        Text homeText = Label(homeObj.transform, "HOME", 44, TextAnchor.MiddleCenter);
+        homeText.rectTransform.anchorMin = Vector2.zero;
+        homeText.rectTransform.anchorMax = Vector2.one;
+        homeText.rectTransform.offsetMin = Vector2.zero;
+        homeText.rectTransform.offsetMax = Vector2.zero;
         gameOverPanel.SetActive(false);
 
     }

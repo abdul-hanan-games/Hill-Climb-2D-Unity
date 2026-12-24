@@ -16,6 +16,20 @@ public class HillClimbHUD : MonoBehaviour
     public int Best { get; private set; }
     private int initialBest;
     public bool IsNewRecord => Distance > initialBest;
+    // Race se pehle wala record, HUD mein yahi dikhta hai taake
+    // High Score race ke dauran distance ke saath na barhta rahe.
+    public int InitialBest => initialBest;
+
+    // Testing ke liye: Inspector mein is script ke naam par right click
+    // karke "Reset High Score" chuno, record zero ho jayega.
+    [ContextMenu("Reset High Score")]
+    private void ResetHighScore()
+    {
+        PlayerPrefs.SetInt("BestDistance", 0);
+        PlayerPrefs.Save();
+        Best = 0;
+        initialBest = 0;
+    }
 
     private void Awake()
     {

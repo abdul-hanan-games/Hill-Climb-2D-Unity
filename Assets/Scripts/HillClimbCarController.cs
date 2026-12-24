@@ -37,6 +37,12 @@ public class HillClimbCarController : MonoBehaviour
     [Tooltip("Gas chhorne par halki engine braking.")]
     public float engineBrakeTorque = 25f;
 
+    [Header("Suspension")]
+    [Tooltip("Suspension ki sakhti. Kam value = naram, zyada jhoola. Zyada value = sakht, kam jhoola.")]
+    public float suspensionFrequency = 3f;
+    [Tooltip("Jhoola kitni jaldi ruke. Kam = zyada dair uchhle, zyada = jaldi settle ho.")]
+    public float suspensionDamping = 0.5f;
+
     [Header("Air Control")]
     [Tooltip("Hawa mein car ko ghumane wali taqat.")]
     public float airTorque = 8f;
@@ -68,6 +74,19 @@ public class HillClimbCarController : MonoBehaviour
         // Wazan ka center neeche rakhne se car gas par peeche nahi ultti.
         body.centerOfMass = new Vector2(0f, -0.35f);
         body.angularDamping = 0.5f;
+
+        // Car ki body par ragad (friction) taqreeban zero rakho, taake
+        // body zameen se ragad kha kar car ko aage na dhakele.
+        // Aage badhna sirf tyres ka kaam hai.
+        Collider2D bodyCollider = GetComponent<Collider2D>();
+        if (bodyCollider != null)
+        {
+            bodyCollider.sharedMaterial = new PhysicsMaterial2D("CarBody")
+            {
+                friction = 0.05f,
+                bounciness = 0f
+            };
+        }
 
         if (followCamera == null)
         {
@@ -101,8 +120,13 @@ public class HillClimbCarController : MonoBehaviour
             targetTorque = motorTorque;
         }
 
-        SetMotor(frontWheelJoint, targetMotorSpeed, targetTorque);
-        SetMotor(rearWheelJoint, targetMotorSpeed, targetTorque);
+        // Motor sirf us tyre par chalega jo zameen ko chhu raha ho.
+        // Agar car peeche wale hisse par khari ho aur tyre hawa mein hon,
+        // to gas dabane se car aage nahi sarkegi, bilkul asal car ki tarah.
+        SetMotor(frontWheelJoint, targetMotorSpeed, targetTorque,
+            IsWheelGrounded(frontWheelJoint));
+        SetMotor(rearWheelJoint, targetMotorSpeed, targetTorque,
+            IsWheelGrounded(rearWheelJoint));
 
         if (!IsGrounded)
         {
@@ -139,15 +163,22 @@ public class HillClimbCarController : MonoBehaviour
         joint.useMotor = true;
 
         JointSuspension2D suspension = joint.suspension;
-        suspension.frequency = 4f;
-        suspension.dampingRatio = 0.7f;
+        suspension.frequency = suspensionFrequency;
+        suspension.dampingRatio = suspensionDamping;
         suspension.angle = 90f;
         joint.suspension = suspension;
     }
 
-    private void SetMotor(WheelJoint2D joint, float motorSpeed, float maxTorque)
+    private void SetMotor(WheelJoint2D joint, float motorSpeed, float maxTorque,
+        bool grounded)
     {
         if (joint == null) return;
+
+        if (!grounded)
+        {
+            joint.useMotor = false;
+            return;
+        }
 
         JointMotor2D motor = joint.motor;
         motor.motorSpeed = motorSpeed;

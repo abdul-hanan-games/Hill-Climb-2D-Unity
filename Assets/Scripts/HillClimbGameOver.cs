@@ -29,6 +29,7 @@ public class HillClimbGameOver : MonoBehaviour
     private bool gameOver;
     private string reason = "";
     private HillClimbHUD hud;
+    private HillClimbTerrainGenerator terrain;
     public bool IsGameOver => gameOver;
     public string Reason => reason;
 
@@ -36,6 +37,7 @@ public class HillClimbGameOver : MonoBehaviour
     {
         if (fuel == null) fuel = FindFirstObjectByType<HillClimbFuel>();
         hud = FindFirstObjectByType<HillClimbHUD>();
+        terrain = FindFirstObjectByType<HillClimbTerrainGenerator>();
         if (player != null) body = player.GetComponent<Rigidbody2D>();
     }
 
@@ -51,6 +53,15 @@ public class HillClimbGameOver : MonoBehaviour
             return;
         }
         if (player == null) return;
+
+        // Safety: agar car kisi wajah se track se neeche gir jaye to
+        // hamesha girti na rahe, game over ho jaye.
+        if (terrain != null &&
+            player.position.y < terrain.GetHeightAt(player.position.x) - 8f)
+        {
+            EndGame("Car fell off!");
+            return;
+        }
 
         // Car ka "upar" wala hissa neeche ki taraf ho to car ulti hai.
         bool flipped = player.up.y < -0.3f;

@@ -231,7 +231,20 @@ public class HillClimbTerrainGenerator : MonoBehaviour
         // Car isi line par chalegi. Collider bilkul wahi points use karta hai
         // jin se mesh bana hai, is liye car hawa mein ya zameen ke andar nahi jayegi.
         EdgeCollider2D edgeCollider = chunkObject.AddComponent<EdgeCollider2D>();
-        edgeCollider.points = topPoints;
+        // Collider ko dono taraf ek segment aage badha do, taake do chunks
+        // ke jor par chhota sa gap na rahe jis se tyre neeche phisal jaye.
+        Vector2[] colliderPoints = new Vector2[topPoints.Length + 2];
+        float beforeX = chunkStartX - actualSegmentLength;
+        float afterX = chunkStartX + chunkLength + actualSegmentLength;
+        colliderPoints[0] = new Vector2(
+            beforeX - transform.position.x,
+            GetHeight(beforeX) - transform.position.y);
+        for (int i = 0; i < topPoints.Length; i++)
+            colliderPoints[i + 1] = topPoints[i];
+        colliderPoints[colliderPoints.Length - 1] = new Vector2(
+            afterX - transform.position.x,
+            GetHeight(afterX) - transform.position.y);
+        edgeCollider.points = colliderPoints;
 
         if (groundPhysicsMaterial != null)
         {
